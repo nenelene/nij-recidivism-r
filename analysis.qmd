@@ -1,0 +1,56 @@
+---
+title: "Parole Recidivism in Georgia"
+subtitle: "Does a parole risk score predict rearrest, and for whom?"
+author: "Sydney Thompson"
+format:
+  html:
+    toc: true
+    code-fold: true
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(tidyverse)
+rec <- read_rds("data/rec_clean.rds")
+```
+
+## Data
+25,835 people released to parole in Georgia, 2013-2015 (NIJ Recidivism Forecasting Challenge).
+
+```{r overview}
+rec |> summarise(n = n(), rearrest_3yr = mean(recidivism_within_3years))
+```
+
+## 1. Descriptives (Week 1)
+```{r rearrest-by-risk}
+rec |>
+  group_by(supervision_risk_score_first) |>
+  summarise(n = n(), rearrest = mean(recidivism_within_3years)) |>
+  ggplot(aes(supervision_risk_score_first, rearrest)) +
+  geom_col() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "First supervision risk score (1 = lowest)", y = "Rearrested within 3 years")
+```
+
+## 2. Does the risk score predict rearrest? (Week 2)
+Logistic regression; then add prior history and supervision factors and compare fit (AIC, AUC with `pROC`).
+
+```{r logit}
+m1 <- glm(recidivism_within_3years ~ supervision_risk_score_first, data = rec, family = binomial)
+summary(m1)
+# m2 <- update(m1, . ~ . + prior_arrest_episodes_violent + gang_affiliated + percent_days_employed)
+```
+
+## 3. Fairness check (Week 4)
+Calibration of the risk score by race and gender: observed rearrest rate at each score level, and false positive / false negative rates at a cutoff.
+
+## 4. When does rearrest happen? (Week 4)
+Year-by-year hazard of first rearrest (`rearrest_year`), discrete-time survival.
+
+## Limitations
+Rearrest, not reconviction; Georgia only; race coded Black/White only; age and several counts are banded or top-coded.
+
+## Takeaways
+_(write after the analysis)_
